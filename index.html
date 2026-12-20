@@ -1,0 +1,952 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<meta name="description" content="Chain's trading watchlist — BTC, ETH, HYPE, SOL, BNB, NVDA, TSLA, AAPL with live Hyperliquid prices, funding rates, EMA trend status and pullback setups." />
+<meta property="og:title" content="@0xchaiin watchlist — trading dashboard" />
+<meta property="og:description" content="Live Hyperliquid prices and funding rates, 4H/1H/15m EMA trend status and pullback setups for 8 tickers. Not financial advice." />
+<meta property="og:type" content="website" />
+<meta name="twitter:card" content="summary" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%230a0c0a'/%3E%3Cpolyline points='12,72 36,48 52,60 88,24' fill='none' stroke='%232ee59d' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+<title>@0xchaiin watchlist — trading dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    color-scheme:dark;
+    --bg:#0a0c0a; --surface:#101310;
+    --text:#ecefec; --dim:#939c93; --faint:#5f695f;
+    --border:#1d221d; --accent:#2ee59d; --on-accent:#04150c;
+    --red:#f6465d; --amber:#e8a33d;
+    --sans:"Archivo",system-ui,-apple-system,sans-serif;
+    --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+    -webkit-font-smoothing:antialiased;
+  }
+  button,select,summary{font-family:inherit;cursor:pointer}
+  button:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  main{max-width:46rem;margin:0 auto;padding:2rem 1.25rem 3rem}
+  .mono{font-family:var(--mono)}
+
+  .top{display:flex;align-items:baseline;justify-content:space-between;gap:1rem}
+  .brand{font-size:.9rem;font-weight:600;color:var(--dim);margin:0}
+  .brand b{color:var(--text);font-weight:700}
+  .refresh{background:none;border:0;padding:.25rem 0;font-size:.85rem;font-weight:600;color:var(--dim)}
+  .refresh:hover{color:var(--text)}
+  .refresh:disabled{opacity:.5;cursor:wait}
+  .updated{font-size:.72rem;color:var(--faint);margin:.3rem 0 0}
+  .stale-note{color:var(--amber)}
+
+  .state{padding:5rem 0;text-align:center}
+  .state h2{font-size:1.1rem;font-weight:700;margin:0}
+  .state p{color:var(--dim);font-size:.85rem;margin:.4rem 0 0}
+  .state button{margin-top:1.25rem;background:none;border:1px solid var(--border);border-radius:999px;padding:.55rem 1.25rem;font-weight:600;color:var(--text)}
+  .pulse{animation:pulse 1.4s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+  @media (prefers-reduced-motion:reduce){.pulse{animation:none}html{scroll-behavior:auto}}
+
+  .summary{margin-top:2.5rem}
+  .summary h1{font-size:1.45rem;font-weight:700;letter-spacing:-.02em;line-height:1.25;margin:0}
+  @media(min-width:640px){.summary h1{font-size:1.7rem}}
+  .summary .sub{color:var(--faint);font-size:.8rem;margin:.45rem 0 0}
+  .extreme-line{margin:.9rem 0 0;font-size:.85rem;font-weight:600;line-height:1.6}
+  .extreme-line button{background:none;border:0;padding:0;font:inherit;font-weight:700;text-align:left}
+  .extreme-line .dim{color:var(--dim);font-weight:500}
+
+  .controls{margin-top:2.25rem;display:flex;flex-wrap:wrap;align-items:baseline;gap:.25rem 1.1rem}
+  .chip{background:none;border:0;padding:.2rem 0;font-size:.85rem;font-weight:500;color:var(--faint)}
+  .chip:hover{color:var(--dim)}
+  .chip[aria-pressed="true"]{color:var(--text);font-weight:700;text-decoration:underline;text-underline-offset:.3rem;text-decoration-color:var(--accent)}
+  .sortwrap{margin-left:auto;display:flex;align-items:baseline;gap:.4rem;font-size:.8rem;color:var(--faint)}
+  .sortwrap select{background:none;border:0;padding:.2rem 0;color:var(--dim);font-size:.85rem;font-weight:600;max-width:12rem}
+  .sortwrap select option{background:var(--surface);color:var(--text)}
+
+  .list{margin-top:.75rem}
+  .list-head{display:none}
+  @media(min-width:640px){
+    .list-head{
+      display:grid;grid-template-columns:1.35fr 1fr .75fr 1.05fr 1.5fr 1rem;
+      gap:.75rem;padding:.5rem .25rem;font-size:.72rem;color:var(--faint);
+    }
+    .list-head .r{text-align:right}
+  }
+  .row{border-top:1px solid var(--border);scroll-margin-top:1rem}
+  .row:last-child{border-bottom:1px solid var(--border)}
+  .row-main{
+    width:100%;background:none;border:0;color:var(--text);text-align:left;
+    display:grid;align-items:center;gap:.2rem .75rem;padding:1rem .25rem;
+    grid-template-columns:1fr auto auto;
+    grid-template-areas:"sym price chg" "trend trend funding";
+  }
+  @media(min-width:640px){
+    .row-main{
+      grid-template-columns:1.35fr 1fr .75fr 1.05fr 1.5fr 1rem;
+      grid-template-areas:"sym price chg trend funding chev";
+      padding:1.05rem .25rem;
+    }
+  }
+  .c-sym{grid-area:sym;min-width:0}
+  .c-sym .sym{font-size:1.05rem;font-weight:800;letter-spacing:-.01em}
+  .c-sym .name{font-size:.75rem;color:var(--faint);margin-left:.45rem}
+  .c-sym .stale{font-size:.7rem;font-weight:700;color:var(--amber);margin-left:.45rem}
+  .c-sym .setup{display:block;margin-top:.15rem;font-size:.72rem;font-weight:700}
+  .c-price{grid-area:price;font-family:var(--mono);font-size:1.05rem;font-weight:600;text-align:right;white-space:nowrap}
+  .c-chg{grid-area:chg;font-family:var(--mono);font-size:.9rem;font-weight:500;text-align:right;white-space:nowrap;min-width:4.2rem}
+  .c-trend{grid-area:trend;font-size:.82rem;font-weight:600;white-space:nowrap}
+  .c-trend .tf{color:var(--faint);font-weight:500}
+  .c-funding{grid-area:funding;text-align:right;white-space:nowrap}
+  .c-funding .f-val{font-family:var(--mono);font-size:.95rem;font-weight:600}
+  .c-funding .f-apr{font-family:var(--mono);font-size:.75rem;color:var(--faint);margin-left:.4rem}
+  .c-funding .f-lbl{display:none}
+  @media(max-width:639px){
+    .c-funding .f-lbl{display:inline;font-size:.72rem;color:var(--faint);margin-right:.4rem}
+    .c-price{font-size:1rem}
+    .c-chg{min-width:3.9rem;font-size:.85rem}
+  }
+  .c-chev{grid-area:chev;display:none;color:var(--faint);font-size:1rem;line-height:1;transition:transform .15s ease}
+  @media(min-width:640px){.c-chev{display:block}}
+  .row-main[aria-expanded="true"] .c-chev{transform:rotate(45deg)}
+  .tier{display:inline-block;border-radius:.3rem;padding:.14rem .4rem;font-size:.65rem;font-weight:800;letter-spacing:.06em;margin-left:.45rem;vertical-align:.12rem}
+  .tier-extreme-pos{background:var(--red);color:#fff}
+  .tier-extreme-neg{background:var(--accent);color:var(--on-accent)}
+  .tier-crowded{color:var(--amber);padding:.14rem 0;margin-left:.45rem}
+
+  .details{padding:.25rem .25rem 1.5rem}
+  .spark{height:3rem;margin:.25rem 0 1rem}
+  .spark svg{width:100%;height:100%;display:block}
+  .d-line{margin:0 0 .35rem;font-size:.85rem;color:var(--dim)}
+  .d-line strong{color:var(--text);font-weight:700}
+  .ema-grid{margin-top:1.25rem;display:grid;gap:1.25rem}
+  @media(min-width:640px){.ema-grid{grid-template-columns:repeat(3,1fr)}}
+  .ema-grid h4{font-size:.75rem;font-weight:700;color:var(--faint);margin:0 0 .4rem}
+  .ema-row{display:flex;align-items:baseline;justify-content:space-between;gap:.75rem;padding:.18rem 0;font-size:.82rem}
+  .ema-row .l{color:var(--dim)}
+  .ema-row .v{font-family:var(--mono)}
+  .setups{list-style:none;margin:1.25rem 0 0;padding:0;display:grid;gap:.35rem;font-size:.85rem;color:var(--dim)}
+  .setups .tag{font-family:var(--mono);font-weight:600}
+  .stats{margin-top:1.25rem;font-size:.82rem;color:var(--dim);display:flex;flex-wrap:wrap;gap:.25rem 1.5rem}
+  .stats b{font-family:var(--mono);font-weight:600;color:var(--text)}
+  .venue{margin:.9rem 0 0;font-size:.72rem;color:var(--faint)}
+  .item-error{margin:.6rem 0 0;font-size:.78rem;font-weight:600;color:var(--amber)}
+  .empty{padding:3rem 0;text-align:center;font-size:.9rem;color:var(--dim)}
+
+  details.how{margin-top:2.5rem}
+  details.how summary{font-size:.85rem;font-weight:600;color:var(--dim);list-style:none}
+  details.how summary::-webkit-details-marker{display:none}
+  details.how summary::after{content:" +";color:var(--faint)}
+  details.how[open] summary::after{content:" −"}
+  details.how ul{margin:.9rem 0 0;padding-left:1.1rem;color:var(--dim);font-size:.85rem;line-height:1.55;display:grid;gap:.45rem}
+  details.how strong{color:var(--text)}
+  footer{margin-top:3rem;text-align:center;font-size:.72rem;color:var(--faint)}
+  footer p{margin:.3rem 0}
+  .dl{margin-top:.6rem;background:none;border:0;padding:.25rem 0;font-size:.78rem;font-weight:600;color:var(--dim)}
+  .dl:hover{color:var(--text)}
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <p class="brand"><b>@0xchaiin</b> watchlist</p>
+    <button type="button" class="refresh" id="refreshBtn" aria-label="Refresh market data">↻ refresh</button>
+  </div>
+  <p class="updated" id="updatedLine">pulling live prices from Hyperliquid…</p>
+
+  <div id="app" aria-live="polite">
+    <div class="state" role="status">
+      <h2 class="pulse">pulling live prices…</h2>
+      <p>fetching candles and funding from Hyperliquid for all 8 tickers</p>
+    </div>
+  </div>
+
+  <footer>
+    <p>prices, candles &amp; funding: Hyperliquid perps (NVDA/TSLA/AAPL via the xyz dex, trading 24x7)</p>
+    <p>not financial advice · paper-trade first · built by @0xchaiin</p>
+    <button type="button" class="dl" id="downloadBtn">download this page as one .html file (deploy anywhere)</button>
+  </footer>
+</main>
+
+<script>
+"use strict";
+/* @0xchaiin watchlist — fully client-side.
+   Live data straight from Hyperliquid's public API (no key, CORS-open):
+   crypto perps on the main dex, NVDA/TSLA/AAPL on the xyz HIP-3 dex.
+   EMA trend + pullback-setup states computed in the browser from real
+   candles. If the API is unreachable the page says so — never fake prices. */
+
+var HL_URL = "https://api.hyperliquid.xyz/info";
+var WATCHLIST = [
+  { symbol: "BTC",  name: "Bitcoin",     kind: "crypto", coin: "BTC",      dex: null },
+  { symbol: "ETH",  name: "Ethereum",    kind: "crypto", coin: "ETH",      dex: null },
+  { symbol: "HYPE", name: "Hyperliquid", kind: "crypto", coin: "HYPE",     dex: null },
+  { symbol: "SOL",  name: "Solana",      kind: "crypto", coin: "SOL",      dex: null },
+  { symbol: "BNB",  name: "BNB",         kind: "crypto", coin: "BNB",      dex: null },
+  { symbol: "NVDA", name: "NVIDIA",      kind: "tradfi", coin: "xyz:NVDA", dex: "xyz" },
+  { symbol: "TSLA", name: "Tesla",       kind: "tradfi", coin: "xyz:TSLA", dex: "xyz" },
+  { symbol: "AAPL", name: "Apple",       kind: "tradfi", coin: "xyz:AAPL", dex: "xyz" }
+];
+
+var state = {
+  tickers: [], errors: {}, filter: "all", sort: "watchlist",
+  expanded: null, loading: true, refreshing: false,
+  loadError: null, lastUpdated: null, stale: false, fundingMissing: false
+};
+
+function fmtPrice(price) {
+  var digits = price >= 10000 ? 0 : 2;
+  return "$" + price.toLocaleString("en-US", {
+    minimumFractionDigits: digits, maximumFractionDigits: digits
+  });
+}
+function fmtPct(value, digits) {
+  if (value == null || !isFinite(value)) return "—";
+  if (digits == null) digits = 2;
+  return (value >= 0 ? "+" : "") + value.toFixed(digits) + "%";
+}
+/* Funding: Hyperliquid's `funding` field is the hourly rate as a fraction
+   (0.0001 = 0.01%/hour). We store it as %/hour. APR annualises the current
+   hourly rate: %/h × 24 × 365, so 0.01%/h ≈ 87.6% APR.
+   Positive funding = longs pay shorts (longs crowded, long-squeeze risk);
+   negative = shorts pay longs (shorts crowded, short-squeeze risk). */
+var FUNDING_CROWDED = 0.005;  /* %/hour, ~43.8% APR */
+var FUNDING_EXTREME = 0.01;   /* %/hour, ~87.6% APR */
+function fundingApr(pctPerHour) {
+  return pctPerHour == null ? null : pctPerHour * 24 * 365;
+}
+function fmtFunding(pctPerHour) {
+  if (pctPerHour == null || !isFinite(pctPerHour)) return "—";
+  return (pctPerHour >= 0 ? "+" : "") + pctPerHour.toFixed(4) + "%/h";
+}
+function fmtApr(pctPerHour) {
+  var apr = fundingApr(pctPerHour);
+  if (apr == null || !isFinite(apr)) return "—";
+  return (apr >= 0 ? "+" : "") + apr.toFixed(1) + "% APR";
+}
+function fundingTier(pctPerHour) {
+  if (pctPerHour == null || !isFinite(pctPerHour)) return null;
+  var abs = Math.abs(pctPerHour);
+  if (abs >= FUNDING_EXTREME) return "extreme";
+  if (abs >= FUNDING_CROWDED) return "crowded";
+  return "normal";
+}
+/* Positive (longs crowded) reads red, negative (shorts crowded) green —
+   the colour is the squeeze risk, not the sign of your PnL. */
+function fundingColor(pctPerHour) {
+  if (pctPerHour == null || !isFinite(pctPerHour) || pctPerHour === 0)
+    return "var(--dim)";
+  return pctPerHour > 0 ? "var(--red)" : "var(--accent)";
+}
+function fundingNote(pctPerHour) {
+  var tier = fundingTier(pctPerHour);
+  if (tier == null) return "funding unavailable — Hyperliquid didn't return it this refresh";
+  if (pctPerHour === 0) return "flat funding — neither side is paying";
+  if (pctPerHour > 0) {
+    return "longs paying shorts" + (tier === "normal"
+      ? "" : " — longs crowded, long-squeeze risk");
+  }
+  return "shorts paying longs" + (tier === "normal"
+    ? "" : " — shorts crowded, short-squeeze risk");
+}
+function tierBadge(pctPerHour) {
+  var tier = fundingTier(pctPerHour);
+  if (tier === "extreme") {
+    return '<span class="tier ' + (pctPerHour > 0 ? "tier-extreme-pos" : "tier-extreme-neg")
+      + '">EXTREME</span>';
+  }
+  if (tier === "crowded") return '<span class="tier tier-crowded">crowded</span>';
+  return "";
+}
+function fmtUsdCompact(value) {
+  if (value == null || !isFinite(value)) return "—";
+  return "$" + Intl.NumberFormat("en-US", {
+    notation: "compact", maximumFractionDigits: 1
+  }).format(value);
+}
+function fmtIst(epochMs) {
+  if (!epochMs) return "not yet";
+  return new Intl.DateTimeFormat("en-IN", {
+    timeZone: "Asia/Kolkata", day: "numeric", month: "short",
+    hour: "numeric", minute: "2-digit", hour12: true
+  }).format(new Date(epochMs)) + " IST";
+}
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+var pct = function (a, b) { return b === 0 ? 0 : ((a - b) / b) * 100; };
+
+function hlPost(body) {
+  var ctrl = ("AbortController" in window) ? new AbortController() : null;
+  var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 20000) : null;
+  function clear() { if (timer) clearTimeout(timer); }
+  return fetch(HL_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    signal: ctrl ? ctrl.signal : undefined
+  }).then(function (res) {
+    clear();
+    if (!res.ok) throw new Error("Hyperliquid API returned " + res.status);
+    return res.json();
+  }, function (err) { clear(); throw err; });
+}
+
+function fetchAssetContexts() {
+  var dexes = [null, "xyz"];
+  return Promise.allSettled(dexes.map(function (dex) {
+    var body = { type: "metaAndAssetCtxs" };
+    if (dex) body.dex = dex;
+    return hlPost(body);
+  })).then(function (results) {
+    var map = {};
+    results.forEach(function (result) {
+      if (result.status !== "fulfilled") return;
+      var meta = result.value[0], ctxs = result.value[1];
+      meta.universe.forEach(function (asset, i) {
+        if (ctxs[i]) map[asset.name] = ctxs[i];
+      });
+    });
+    if (Object.keys(map).length === 0) throw new Error("Hyperliquid meta request failed");
+    return map;
+  });
+}
+
+function fetchCandles(coin, interval, days) {
+  var now = Date.now();
+  return hlPost({
+    type: "candleSnapshot",
+    req: { coin: coin, interval: interval, startTime: now - days * 86400000, endTime: now }
+  }).then(function (raw) {
+    var bars = raw.map(function (c) {
+      return { t: c.t, open: Number(c.o), close: Number(c.c),
+               high: Number(c.h), low: Number(c.l), volume: Number(c.v) };
+    }).filter(function (b) { return isFinite(b.close) && b.close > 0; });
+    if (bars.length < 60) throw new Error("Not enough " + interval + " candles for " + coin);
+    return bars;
+  });
+}
+
+function emaSeries(closes, period) {
+  var k = 2 / (period + 1);
+  var out = new Array(closes.length).fill(null);
+  if (closes.length < period) return out;
+  var seed = 0;
+  for (var i = 0; i < period; i++) seed += closes[i] || 0;
+  var ema = seed / period;
+  out[period - 1] = ema;
+  for (var j = period; j < closes.length; j++) {
+    ema = (closes[j] != null ? closes[j] : ema) * k + ema * (1 - k);
+    out[j] = ema;
+  }
+  return out;
+}
+function lastEma(closes, period) {
+  var series = emaSeries(closes, period);
+  for (var i = series.length - 1; i >= 0; i--) {
+    if (series[i] != null) return series[i];
+  }
+  return closes[closes.length - 1] || 0;
+}
+
+/* Deterministic pullback state for one timeframe, given a direction.
+   Long: dip into the fast EMA holding above the slow EMA, then a close
+   back above the fast EMA = triggered; sitting near the fast EMA (or just
+   under it, above the slow) = close. Short is mirrored. */
+function pullbackState(bars, fastPeriod, slowPeriod, direction, lookback, closeBandPct) {
+  var closes = bars.map(function (b) { return b.close; });
+  var fast = emaSeries(closes, fastPeriod);
+  var slow = emaSeries(closes, slowPeriod);
+  var lastIdx = bars.length - 1;
+  var price = closes[lastIdx] || 0;
+  var fastNow = fast[lastIdx] != null ? fast[lastIdx] : price;
+  var slowNow = slow[lastIdx] != null ? slow[lastIdx] : price;
+  var long = direction === "long";
+  var distFast = pct(price, fastNow);
+  var signedDist = long ? distFast : -distFast;
+
+  var touched = false, held = true, reclaimed = false;
+  var start = Math.max(0, lastIdx - lookback);
+  for (var i = start; i < lastIdx; i++) {
+    var bar = bars[i], f = fast[i], s = slow[i];
+    if (!bar || f == null || s == null) continue;
+    if (long) {
+      if (bar.low <= f * 1.01 && bar.close <= f * 1.01) touched = true;
+      if (bar.low < s * 0.99) held = false;
+      if (touched && bar.close > f) reclaimed = true;
+    } else {
+      if (bar.high >= f * 0.99 && bar.close >= f * 0.99) touched = true;
+      if (bar.high > s * 1.01) held = false;
+      if (touched && bar.close < f) reclaimed = true;
+    }
+  }
+  var stillValid = long ? price > slowNow : price < slowNow;
+  var notRunAway = signedDist >= 0 && signedDist <= 3;
+
+  if (touched && held && reclaimed && stillValid && notRunAway) {
+    return { state: "triggered", note: long
+      ? "pulled back to the " + fastPeriod + " EMA, held above the " + slowPeriod + ", reclaimed it"
+      : "rallied into the " + fastPeriod + " EMA, held below the " + slowPeriod + ", rejected it" };
+  }
+  if (stillValid && signedDist >= -2 && signedDist <= closeBandPct) {
+    return { state: "close", note: signedDist >= 0
+      ? "price is " + Math.abs(distFast).toFixed(1) + "% from the " + fastPeriod + " EMA — pullback zone is close"
+      : long
+        ? "price dipped " + Math.abs(distFast).toFixed(1) + "% under the " + fastPeriod + " EMA — waiting on a reclaim"
+        : "price pushed " + Math.abs(distFast).toFixed(1) + "% above the " + fastPeriod + " EMA — waiting on a rejection" };
+  }
+  if (signedDist < -2) {
+    return { state: "watching", note: long
+      ? "price is " + Math.abs(distFast).toFixed(1) + "% under the " + fastPeriod + " EMA — pullback running deep, no reclaim yet"
+      : "price rallied " + Math.abs(distFast).toFixed(1) + "% above the " + fastPeriod + " EMA — short trend under pressure, no rejection yet" };
+  }
+  return { state: "watching", note: long
+    ? "uptrend, but " + signedDist.toFixed(1) + "% above the " + fastPeriod + " EMA — extended, wait for a pullback"
+    : "downtrend, but " + signedDist.toFixed(1) + "% below the " + fastPeriod + " EMA — extended, wait for a rally" };
+}
+
+function buildTicker(item, assetCtx, bars4h, bars1h, bars15m) {
+  var closes4h = bars4h.map(function (b) { return b.close; });
+  var closes1h = bars1h.map(function (b) { return b.close; });
+  var closes15m = bars15m.map(function (b) { return b.close; });
+
+  var markPx = assetCtx && assetCtx.markPx ? Number(assetCtx.markPx) : NaN;
+  var price = (isFinite(markPx) && markPx > 0)
+    ? markPx : (closes15m[closes15m.length - 1] || 0);
+
+  var prevDayPx = assetCtx && assetCtx.prevDayPx ? Number(assetCtx.prevDayPx) : NaN;
+  var change24hPct = null;
+  if (isFinite(prevDayPx) && prevDayPx > 0) {
+    change24hPct = pct(price, prevDayPx);
+  } else {
+    for (var i = bars4h.length - 1; i >= 0; i--) {
+      if (bars4h[i].t <= Date.now() - 86400000) {
+        change24hPct = pct(price, bars4h[i].close);
+        break;
+      }
+    }
+  }
+
+  var ema20_4h = lastEma(closes4h, 20), ema50_4h = lastEma(closes4h, 50),
+      ema200_4h = lastEma(closes4h, 200);
+  var ema9_1h = lastEma(closes1h, 9), ema21_1h = lastEma(closes1h, 21),
+      ema50_1h = lastEma(closes1h, 50);
+  var ema9_15m = lastEma(closes15m, 9), ema21_15m = lastEma(closes15m, 21);
+
+  var trend4h = (price > ema200_4h && ema20_4h > ema50_4h) ? "bullish"
+    : (price < ema200_4h && ema20_4h < ema50_4h) ? "bearish" : "mixed";
+  var trend1h = (ema9_1h > ema21_1h && ema21_1h > ema50_1h) ? "bullish"
+    : (ema9_1h < ema21_1h && ema21_1h < ema50_1h) ? "bearish" : "mixed";
+  var trend15m = (ema9_15m > ema21_15m && price > ema9_15m) ? "bullish"
+    : (ema9_15m < ema21_15m && price < ema9_15m) ? "bearish" : "mixed";
+
+  var dist200Pct = pct(price, ema200_4h);
+  var dist20Pct = pct(price, ema20_4h);
+
+  var setups = [];
+  var direction = trend4h === "bullish" ? "long"
+    : trend4h === "bearish" ? "short" : null;
+
+  if (!direction) {
+    setups.push(
+      { timeframe: "4H", state: "none", direction: null, note: "4H trend is mixed — no pullback setup until price and the 20/50 EMAs agree with the 200" },
+      { timeframe: "1H", state: "none", direction: null, note: "short-term setups only count in the 4H trend direction" },
+      { timeframe: "15m", state: "none", direction: null, note: "short-term setups only count in the 4H trend direction" }
+    );
+  } else {
+    var s4 = pullbackState(bars4h, 20, 50, direction, 6, 1.5);
+    setups.push({ timeframe: "4H", state: s4.state, direction: direction, note: s4.note });
+
+    var h1Aligned = direction === "long"
+      ? (ema9_1h > ema21_1h && price > ema50_1h)
+      : (ema9_1h < ema21_1h && price < ema50_1h);
+    if (h1Aligned) {
+      var s1 = pullbackState(bars1h, 21, 50, direction, 8, 1);
+      setups.push({ timeframe: "1H", state: s1.state, direction: direction, note: s1.note });
+    } else {
+      setups.push({ timeframe: "1H", state: "watching", direction: direction,
+        note: "1H EMAs aren't aligned with the 4H " + direction + " yet" });
+    }
+
+    var h1TrendAgrees = (direction === "long" && trend1h === "bullish") ||
+                        (direction === "short" && trend1h === "bearish");
+    if (h1TrendAgrees) {
+      var s15 = pullbackState(bars15m, 9, 21, direction, 12, 0.6);
+      setups.push({ timeframe: "15m", state: s15.state, direction: direction, note: s15.note });
+    } else {
+      setups.push({ timeframe: "15m", state: "watching", direction: direction,
+        note: "15m only counts when 4H and 1H trends agree — they don't right now" });
+    }
+  }
+
+  var rank = function (s) {
+    return s.state === "triggered" ? 0 : s.state === "close" ? 1
+      : s.state === "watching" ? 2 : 3;
+  };
+  var tfRank = function (s) {
+    return s.timeframe === "4H" ? 0 : s.timeframe === "1H" ? 1 : 2;
+  };
+  var best = setups.slice().sort(function (a, b) {
+    return rank(a) - rank(b) || tfRank(a) - tfRank(b);
+  })[0];
+
+  var headline = (!best || best.state === "none")
+    ? "no setup — 4H trend mixed"
+    : best.state === "triggered"
+      ? best.timeframe + " pullback " + best.direction + " triggered"
+      : best.state === "close"
+        ? best.timeframe + " pullback " + best.direction + " close"
+        : direction + " bias, waiting for a pullback";
+
+  var funding = (assetCtx && assetCtx.funding != null && assetCtx.funding !== "")
+    ? Number(assetCtx.funding) : NaN;
+  var dayVolume = assetCtx && assetCtx.dayNtlVlm ? Number(assetCtx.dayNtlVlm) : NaN;
+  var openInterest = assetCtx && assetCtx.openInterest ? Number(assetCtx.openInterest) : NaN;
+
+  return {
+    symbol: item.symbol, name: item.name, kind: item.kind,
+    venue: item.dex ? "Hyperliquid xyz perp" : "Hyperliquid perp",
+    price: price, change24hPct: change24hPct,
+    fundingPctPerHour: isFinite(funding) ? funding * 100 : null,
+    dayVolumeUsd: isFinite(dayVolume) ? dayVolume : null,
+    openInterestUsd: isFinite(openInterest) ? openInterest * price : null,
+    trend4h: trend4h,
+    ema4h: { ema20: ema20_4h, ema50: ema50_4h, ema200: ema200_4h,
+             dist200Pct: dist200Pct, dist20Pct: dist20Pct },
+    trend1h: trend1h,
+    ema1h: { ema9: ema9_1h, ema21: ema21_1h, ema50: ema50_1h },
+    trend15m: trend15m,
+    ema15m: { ema9: ema9_15m, ema21: ema21_15m },
+    setup: {
+      state: best ? best.state : "none",
+      direction: best ? best.direction : null,
+      timeframe: (best && best.state !== "none") ? best.timeframe : null,
+      headline: headline
+    },
+    setups: setups,
+    spark: closes4h.slice(-42),
+    asOf: Date.now()
+  };
+}
+
+function fetchTicker(item, assetCtx) {
+  return Promise.all([
+    fetchCandles(item.coin, "4h", 60),
+    fetchCandles(item.coin, "1h", 14),
+    fetchCandles(item.coin, "15m", 5)
+  ]).then(function (bars) {
+    return buildTicker(item, assetCtx, bars[0], bars[1], bars[2]);
+  });
+}
+
+function refresh() {
+  if (state.refreshing) return Promise.resolve();
+  state.refreshing = true;
+  renderChrome();
+  return fetchAssetContexts().catch(function () { return {}; })
+    .then(function (contexts) {
+      return Promise.allSettled(WATCHLIST.map(function (item) {
+        return fetchTicker(item, contexts[item.coin]);
+      }));
+    })
+    .then(function (results) {
+      var previous = {};
+      state.tickers.forEach(function (t) { previous[t.symbol] = t; });
+      var next = [], errors = {}, anyFresh = false;
+      results.forEach(function (result, i) {
+        var item = WATCHLIST[i];
+        if (result.status === "fulfilled") {
+          next.push(result.value);
+          anyFresh = true;
+        } else {
+          errors[item.symbol] = (result.reason && result.reason.message)
+            ? result.reason.message : "fetch failed";
+          if (previous[item.symbol]) next.push(previous[item.symbol]);
+        }
+      });
+      state.errors = errors;
+      if (next.length > 0) state.tickers = next;
+      state.fundingMissing = state.tickers.some(function (t) {
+        return t.fundingPctPerHour == null;
+      });
+      state.loading = false;
+      if (anyFresh) {
+        state.lastUpdated = Date.now();
+        state.loadError = null;
+        state.stale = Object.keys(errors).length > 0 || state.fundingMissing;
+      } else if (state.tickers.length === 0) {
+        state.loadError = "couldn't reach Hyperliquid — check your connection and try again";
+      } else {
+        state.stale = true;
+      }
+    })
+    .catch(function (err) {
+      state.loading = false;
+      if (state.tickers.length === 0) {
+        state.loadError = (err && err.message) ? err.message : "something went wrong";
+      } else {
+        state.stale = true;
+      }
+    })
+    .then(function () {
+      state.refreshing = false;
+      render();
+    });
+}
+
+function trendStyle(trend) {
+  if (trend === "bullish") return { label: "▲ bullish", color: "var(--accent)" };
+  if (trend === "bearish") return { label: "▼ bearish", color: "var(--red)" };
+  return { label: "◆ mixed", color: "var(--amber)" };
+}
+function setupColor(s) {
+  if (s === "triggered") return "var(--accent)";
+  if (s === "close") return "var(--amber)";
+  return "var(--faint)";
+}
+function sparklineSvg(ticker) {
+  var data = ticker.spark;
+  if (!data || data.length < 2) return "";
+  var min = Math.min.apply(null, data), max = Math.max.apply(null, data);
+  var range = (max - min) || 1;
+  var W = 300, H = 48, pad = 3;
+  var pts = data.map(function (v, i) {
+    var x = (i / (data.length - 1)) * W;
+    var y = pad + (1 - (v - min) / range) * (H - pad * 2);
+    return x.toFixed(1) + "," + y.toFixed(1);
+  });
+  var up = data[data.length - 1] >= data[0];
+  var color = up ? "#2ee59d" : "#f6465d";
+  return '<svg viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="none" role="img" aria-label="'
+    + esc(ticker.symbol) + " 7-day price sparkline, " + (up ? "up" : "down") + ' over the week">'
+    + '<polyline points="' + pts.join(" ") + '" fill="none" stroke="' + color
+    + '" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>'
+    + "</svg>";
+}
+function trendText(tf, trend) {
+  var s = trendStyle(trend);
+  return '<span style="color:var(--faint)">' + tf + '</span> '
+    + '<span style="color:' + s.color + ';font-weight:600">' + s.label + "</span>";
+}
+function emaRow(label, value, price) {
+  var dist = pct(price, value);
+  return '<div class="ema-row"><span class="l">' + label + '</span>'
+    + '<span class="v">' + fmtPrice(value) + ' <span style="color:'
+    + (dist >= 0 ? "var(--accent)" : "var(--red)") + '">(' + fmtPct(dist, 1)
+    + ")</span></span></div>";
+}
+
+function rowHtml(ticker) {
+  var change = ticker.change24hPct;
+  var changeColor = change == null ? "var(--dim)"
+    : change >= 0 ? "var(--accent)" : "var(--red)";
+  var hot = ticker.setup.state === "triggered" || ticker.setup.state === "close";
+  var expanded = state.expanded === ticker.symbol;
+  var itemError = state.errors[ticker.symbol];
+  var funding = ticker.fundingPctPerHour;
+  var trend = trendStyle(ticker.trend4h);
+
+  var html = '<article class="row" id="ticker-' + ticker.symbol + '">'
+    + '<button type="button" class="row-main" data-toggle="' + ticker.symbol
+    + '" aria-expanded="' + expanded + '" aria-label="'
+    + (expanded ? "Hide" : "Show") + " details for " + ticker.symbol + '">'
+    + '<span class="c-sym"><span class="sym">' + ticker.symbol + "</span>"
+    + '<span class="name">' + esc(ticker.name) + "</span>"
+    + (itemError ? '<span class="stale">stale</span>' : "")
+    + (hot ? '<span class="setup" style="color:' + setupColor(ticker.setup.state) + '">'
+        + (ticker.setup.state === "triggered" ? "● " : "◐ ")
+        + esc(ticker.setup.headline) + "</span>" : "")
+    + "</span>"
+    + '<span class="c-price">' + fmtPrice(ticker.price) + "</span>"
+    + '<span class="c-chg" style="color:' + changeColor + '">' + fmtPct(change) + "</span>"
+    + '<span class="c-trend"><span class="tf">4H</span> '
+    + '<span style="color:' + trend.color + '">' + trend.label + "</span></span>"
+    + '<span class="c-funding"><span class="f-lbl">funding</span>'
+    + '<span class="f-val" style="color:' + fundingColor(funding) + '">'
+    + fmtFunding(funding) + "</span>"
+    + (funding == null ? "" : '<span class="f-apr">' + fmtApr(funding) + "</span>")
+    + tierBadge(funding)
+    + "</span>"
+    + '<span class="c-chev" aria-hidden="true">+</span>'
+    + "</button>";
+
+  if (expanded) {
+    html += '<div class="details">'
+      + '<div class="spark">' + sparklineSvg(ticker) + "</div>"
+      + '<p class="d-line"><strong>' + esc(ticker.setup.headline) + "</strong></p>"
+      + '<p class="d-line">funding <span class="mono" style="color:' + fundingColor(funding)
+      + ';font-weight:600">' + fmtFunding(funding) + "</span>"
+      + (funding == null ? "" : ' <span class="mono">(' + fmtApr(funding) + ")</span>")
+      + tierBadge(funding) + " — " + fundingNote(funding) + "</p>"
+      + '<p class="d-line">' + trendText("4H", ticker.trend4h)
+      + " &nbsp;·&nbsp; " + trendText("1H", ticker.trend1h)
+      + " &nbsp;·&nbsp; " + trendText("15m", ticker.trend15m)
+      + ' &nbsp;·&nbsp; <span style="color:var(--faint)">vs 200 EMA</span> '
+      + '<span class="mono" style="color:'
+      + (ticker.ema4h.dist200Pct >= 0 ? "var(--accent)" : "var(--red)") + '">'
+      + fmtPct(ticker.ema4h.dist200Pct, 1) + "</span></p>"
+      + '<div class="ema-grid">'
+      + "<div><h4>4H EMAs</h4>"
+      + emaRow("EMA20", ticker.ema4h.ema20, ticker.price)
+      + emaRow("EMA50", ticker.ema4h.ema50, ticker.price)
+      + emaRow("EMA200", ticker.ema4h.ema200, ticker.price) + "</div>"
+      + "<div><h4>1H EMAs</h4>"
+      + emaRow("EMA9", ticker.ema1h.ema9, ticker.price)
+      + emaRow("EMA21", ticker.ema1h.ema21, ticker.price)
+      + emaRow("EMA50", ticker.ema1h.ema50, ticker.price) + "</div>"
+      + "<div><h4>15m EMAs</h4>"
+      + emaRow("EMA9", ticker.ema15m.ema9, ticker.price)
+      + emaRow("EMA21", ticker.ema15m.ema21, ticker.price) + "</div>"
+      + "</div>"
+      + '<ul class="setups">'
+      + ticker.setups.map(function (s) {
+          return '<li><span class="tag" style="color:' + setupColor(s.state) + '">'
+            + s.timeframe + " " + s.state
+            + (s.direction ? " " + s.direction : "") + "</span> — "
+            + esc(s.note) + "</li>";
+        }).join("")
+      + "</ul>"
+      + '<div class="stats">'
+      + "<span>funding APR <b style=\"color:" + fundingColor(funding) + '\">'
+      + fmtApr(funding) + "</b></span>"
+      + "<span>24h volume <b>" + fmtUsdCompact(ticker.dayVolumeUsd) + "</b></span>"
+      + "<span>open interest <b>" + fmtUsdCompact(ticker.openInterestUsd) + "</b></span>"
+      + "</div>";
+    if (itemError) {
+      html += '<p class="item-error">couldn\'t refresh ' + ticker.symbol
+        + " — showing data from " + fmtIst(ticker.asOf) + "</p>";
+    }
+    html += '<p class="venue">' + esc(ticker.venue) + " · " + ticker.kind
+      + " · updated " + fmtIst(ticker.asOf) + "</p></div>";
+  }
+  return html + "</article>";
+}
+
+function visibleTickers() {
+  var order = WATCHLIST.map(function (w) { return w.symbol; });
+  var filtered = state.tickers.filter(function (t) {
+    if (state.filter === "crypto") return t.kind === "crypto";
+    if (state.filter === "tradfi") return t.kind === "tradfi";
+    if (state.filter === "setups")
+      return t.setup.state === "triggered" || t.setup.state === "close";
+    return true;
+  });
+  var sorted = filtered.slice();
+  if (state.sort === "move") {
+    sorted.sort(function (a, b) {
+      return Math.abs(b.change24hPct || 0) - Math.abs(a.change24hPct || 0);
+    });
+  } else if (state.sort === "trend") {
+    sorted.sort(function (a, b) {
+      return Math.abs(b.ema4h.dist200Pct) - Math.abs(a.ema4h.dist200Pct);
+    });
+  } else if (state.sort === "funding") {
+    sorted.sort(function (a, b) {
+      var fa = a.fundingPctPerHour == null ? -Infinity : a.fundingPctPerHour;
+      var fb = b.fundingPctPerHour == null ? -Infinity : b.fundingPctPerHour;
+      return fb - fa;
+    });
+  } else if (state.sort === "funding-extreme") {
+    sorted.sort(function (a, b) {
+      var fa = a.fundingPctPerHour == null ? -1 : Math.abs(a.fundingPctPerHour);
+      var fb = b.fundingPctPerHour == null ? -1 : Math.abs(b.fundingPctPerHour);
+      return fb - fa;
+    });
+  } else {
+    sorted.sort(function (a, b) {
+      return order.indexOf(a.symbol) - order.indexOf(b.symbol);
+    });
+  }
+  return sorted;
+}
+
+function renderChrome() {
+  var btn = document.getElementById("refreshBtn");
+  btn.disabled = state.refreshing;
+  btn.textContent = state.refreshing ? "refreshing…" : "↻ refresh";
+  var line = document.getElementById("updatedLine");
+  if (!state.lastUpdated) {
+    line.textContent = state.loadError
+      ? "no live data yet"
+      : "pulling live prices from Hyperliquid…";
+  } else {
+    line.innerHTML = "updated " + fmtIst(state.lastUpdated)
+      + " · auto-refreshes every minute"
+      + (state.stale
+        ? ' · <span class="stale-note">'
+          + (state.fundingMissing
+            ? "funding unavailable for some tickers"
+            : "some tickers stale — last refresh hit an error")
+          + "</span>"
+        : "");
+  }
+}
+
+function render() {
+  renderChrome();
+  var app = document.getElementById("app");
+
+  if (state.loading && state.tickers.length === 0) {
+    app.innerHTML = '<div class="state" role="status">'
+      + '<h2 class="pulse">pulling live prices…</h2>'
+      + "<p>fetching candles and funding from Hyperliquid for all 8 tickers</p></div>";
+    return;
+  }
+  if (state.tickers.length === 0) {
+    app.innerHTML = '<div class="state"><h2>couldn\'t load live prices</h2><p>'
+      + esc(state.loadError || "Hyperliquid didn't respond")
+      + '</p><button type="button" id="retryBtn">try again</button></div>';
+    document.getElementById("retryBtn").addEventListener("click", refresh);
+    return;
+  }
+
+  var tickers = state.tickers;
+  var counts = {
+    bullish: tickers.filter(function (t) { return t.trend4h === "bullish"; }).length,
+    bearish: tickers.filter(function (t) { return t.trend4h === "bearish"; }).length,
+    mixed: tickers.filter(function (t) { return t.trend4h === "mixed"; }).length
+  };
+  var extremes = tickers.filter(function (t) {
+    return fundingTier(t.fundingPctPerHour) === "extreme";
+  }).sort(function (a, b) {
+    return Math.abs(b.fundingPctPerHour) - Math.abs(a.fundingPctPerHour);
+  });
+  var anyFunding = tickers.some(function (t) { return t.fundingPctPerHour != null; });
+
+  var html = '<section class="summary" aria-label="Market summary"><h1>'
+    + '<span style="color:var(--accent)">' + counts.bullish + " bullish</span>"
+    + '<span style="color:var(--faint)"> · </span>'
+    + '<span style="color:var(--red)">' + counts.bearish + " bearish</span>"
+    + (counts.mixed > 0
+      ? '<span style="color:var(--faint)"> · </span><span style="color:var(--amber)">'
+        + counts.mixed + " mixed</span>" : "")
+    + '</h1><p class="sub">4H EMA trend · Hyperliquid funding, hourly → APR · tap a ticker for details</p>';
+
+  if (extremes.length > 0) {
+    html += '<p class="extreme-line">' + extremes.map(function (t) {
+      return '<button type="button" data-jump="' + t.symbol
+        + '" aria-label="Jump to ' + t.symbol + ', extreme funding '
+        + fmtFunding(t.fundingPctPerHour) + '" style="color:'
+        + fundingColor(t.fundingPctPerHour) + '">'
+        + t.symbol + " funding EXTREME " + fmtFunding(t.fundingPctPerHour)
+        + "</button> <span class=\"dim\">(" + fmtApr(t.fundingPctPerHour) + ") — "
+        + (t.fundingPctPerHour > 0
+          ? "longs crowded, long-squeeze risk"
+          : "shorts crowded, short-squeeze risk") + "</span>";
+    }).join("<br>") + "</p>";
+  } else if (!anyFunding) {
+    html += '<p class="extreme-line" style="color:var(--amber)">funding unavailable right now — Hyperliquid didn\'t return it</p>';
+  }
+  html += "</section>";
+
+  var filters = [
+    ["all", "all 8"], ["crypto", "crypto"],
+    ["tradfi", "tradfi"], ["setups", "setups"]
+  ];
+  var sortOptions = [
+    ["watchlist", "watchlist order"],
+    ["move", "biggest 24h move"],
+    ["trend", "furthest from 200 EMA"],
+    ["funding", "highest funding"],
+    ["funding-extreme", "most extreme funding"]
+  ];
+  html += '<div class="controls">' + filters.map(function (f) {
+    return '<button type="button" class="chip" data-filter="' + f[0]
+      + '" aria-pressed="' + (state.filter === f[0]) + '">' + f[1] + "</button>";
+  }).join("")
+    + '<label class="sortwrap">sort <select id="sortSel" aria-label="Sort tickers">'
+    + sortOptions.map(function (o) {
+        return '<option value="' + o[0] + '"'
+          + (state.sort === o[0] ? " selected" : "") + ">" + o[1] + "</option>";
+      }).join("")
+    + "</select></label></div>";
+
+  var visible = visibleTickers();
+  if (visible.length === 0) {
+    html += '<p class="empty">nothing matches this filter right now.</p>';
+  } else {
+    html += '<div class="list">'
+      + '<div class="list-head" aria-hidden="true"><span>ticker</span>'
+      + '<span class="r">price</span><span class="r">24h</span><span>trend</span>'
+      + '<span class="r">funding</span><span></span></div>'
+      + visible.map(rowHtml).join("") + "</div>";
+  }
+
+  html += '<details class="how"><summary>how the labels work</summary><ul>'
+    + "<li><strong>trend:</strong> 4H bullish when price is above the 200 EMA and EMA20 is above EMA50; bearish mirrored; anything else is mixed.</li>"
+    + "<li><strong>funding:</strong> Hyperliquid's hourly rate, annualised as %/h × 24 × 365. Positive = longs paying shorts (longs crowded); negative = shorts paying longs (shorts crowded).</li>"
+    + "<li><strong>crowded / EXTREME:</strong> |funding| ≥ 0.005%/h (~44% APR) is crowded; ≥ 0.01%/h (~88% APR) is EXTREME — a squeeze-risk warning, not an entry by itself.</li>"
+    + "<li><strong>triggered:</strong> in a 4H uptrend, price pulled back into the 20 EMA, held above the 50, and closed back above the 20 (shorts mirrored). 1H/15m versions use their own EMAs.</li>"
+    + "<li><strong>close:</strong> price is sitting near the pullback EMA, or just under it waiting for a reclaim. <strong>watching:</strong> trend is clear but price is extended — wait for the pullback instead of chasing.</li>"
+    + "<li>1H setups only count in the 4H trend direction; 15m only when 4H and 1H agree. Backtests showed no clear edge — paper-trade first.</li>"
+    + "</ul></details>";
+
+  app.innerHTML = html;
+
+  Array.prototype.forEach.call(app.querySelectorAll("[data-filter]"), function (el) {
+    el.addEventListener("click", function () {
+      state.filter = el.getAttribute("data-filter");
+      render();
+    });
+  });
+  Array.prototype.forEach.call(app.querySelectorAll("[data-toggle]"), function (el) {
+    el.addEventListener("click", function () {
+      var sym = el.getAttribute("data-toggle");
+      state.expanded = state.expanded === sym ? null : sym;
+      render();
+    });
+  });
+  Array.prototype.forEach.call(app.querySelectorAll("[data-jump]"), function (el) {
+    el.addEventListener("click", function () {
+      var sym = el.getAttribute("data-jump");
+      state.filter = "all";
+      state.expanded = sym;
+      render();
+      requestAnimationFrame(function () {
+        var target = document.getElementById("ticker-" + sym);
+        if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    });
+  });
+  var sortSel = document.getElementById("sortSel");
+  if (sortSel) {
+    sortSel.addEventListener("change", function () {
+      state.sort = sortSel.value;
+      render();
+    });
+  }
+}
+
+document.getElementById("refreshBtn").addEventListener("click", refresh);
+document.getElementById("downloadBtn").addEventListener("click", function () {
+  /* Save this exact page as one self-contained file — drag it onto Vercel,
+     Netlify Drop, or any static host and it just works. */
+  var html = "<!doctype html>\n" + document.documentElement.outerHTML;
+  var blob = new Blob([html], { type: "text/html" });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url;
+  a.download = "index.html";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+});
+
+render();
+refresh();
+setInterval(refresh, 60000);
+document.addEventListener("visibilitychange", function () {
+  if (!document.hidden && state.lastUpdated
+      && Date.now() - state.lastUpdated > 60000) refresh();
+});
+</script>
+</body>
+</html>
